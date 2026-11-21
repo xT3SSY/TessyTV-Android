@@ -61,9 +61,9 @@ class MainActivity : ComponentActivity() {
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Default.Home),
-    Channels("Channels", Icons.Default.LiveTv),
-    Movies("Movies", Icons.Default.Movie),
-    Series("Series", Icons.Default.Tv),
+    Channels("Channels", Icons.Default.List),
+    Movies("Movies", Icons.Default.PlayArrow),
+    Series("Series", Icons.Default.Menu),
     Settings("Settings", Icons.Default.Settings)
 }
 
@@ -441,7 +441,7 @@ private fun CatalogScreen(
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Text(grp, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = AccentCyan)
+                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = AccentCyan)
                         }
                     }
                 }
@@ -578,12 +578,12 @@ private fun StreamRowCard(
         )
         if (showDownload) {
             IconButton(onClick = onDownload, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Download, contentDescription = "Scarica", tint = TextSecondary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Scarica", tint = TextSecondary, modifier = Modifier.size(20.dp))
             }
         }
         IconButton(onClick = onToggleFav, modifier = Modifier.size(36.dp)) {
             Icon(
-                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.Star,
                 contentDescription = "Preferito",
                 tint = if (isFavorite) AccentCyan else TextSecondary,
                 modifier = Modifier.size(22.dp)
@@ -698,3 +698,4 @@ private fun SettingsScreen(
         Text(statusMsg, color = AccentIce, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
+

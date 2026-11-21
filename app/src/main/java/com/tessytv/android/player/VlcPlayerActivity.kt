@@ -231,17 +231,17 @@ private fun VlcPlayerScreen(
                     Spacer(Modifier.width(12.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HudPillButton("Audio", Icons.Default.Audiotrack) {
+                        HudPillButton("Audio", Icons.Default.List) {
                             hudTrigger++
                             showAudioDialog = true
                         }
                         if (!isLive) {
-                            HudPillButton("Sub", Icons.Default.Subtitles) {
+                            HudPillButton("Sub", Icons.Default.Info) {
                                 hudTrigger++
                                 showSubDialog = true
                             }
                         }
-                        HudPillButton(scaleModes[scaleIndex].first, Icons.Default.AspectRatio) {
+                        HudPillButton(scaleModes[scaleIndex].first, Icons.Default.Refresh) {
                             hudTrigger++
                             scaleIndex = (scaleIndex + 1) % scaleModes.size
                             mediaPlayer.videoScale = scaleModes[scaleIndex].second
@@ -306,7 +306,7 @@ private fun VlcPlayerScreen(
                                     .background(Color(0x22FFFFFF))
                                     .border(1.dp, LiquidBorder, CircleShape)
                             ) {
-                                Icon(Icons.Default.Replay10, contentDescription = "-15s", tint = Color.White)
+                                Text("-15", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
 
                             IconButton(
@@ -320,12 +320,16 @@ private fun VlcPlayerScreen(
                                     .clip(CircleShape)
                                     .background(AccentCyan)
                             ) {
-                                Icon(
-                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = "Play/Pausa",
-                                    tint = Color(0xFF06101C),
-                                    modifier = Modifier.size(32.dp)
-                                )
+                                if (isPlaying) {
+                                    Text("⏸", color = Color(0xFF06101C), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "Play",
+                                        tint = Color(0xFF06101C),
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
                             }
 
                             IconButton(
@@ -339,7 +343,7 @@ private fun VlcPlayerScreen(
                                     .background(Color(0x22FFFFFF))
                                     .border(1.dp, LiquidBorder, CircleShape)
                             ) {
-                                Icon(Icons.Default.Forward10, contentDescription = "+15s", tint = Color.White)
+                                Text("+15", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
                         }
                     }
@@ -446,3 +450,4 @@ private fun formatMs(ms: Long): String {
     val s = totalSec % 60L
     return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
 }
+
