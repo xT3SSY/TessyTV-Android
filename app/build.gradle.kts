@@ -15,6 +15,12 @@ android {
         val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
         versionCode = 100 + runNumber
         versionName = "1.1.$runNumber"
+
+        // Solo processori ARM (telefoni, tablet, TV box): x86 serve solo agli emulatori.
+        // Riduce molto la dimensione dell'APK (librerie VLC) e la memoria per crearlo.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // Firma fissa per gli APK pubblicati: gli aggiornamenti si installano solo se la firma
