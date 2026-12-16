@@ -12,10 +12,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,9 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.tessytv.android.data.DatabaseHelper
+import com.tessytv.android.data.EpgService
 import com.tessytv.android.data.PlaylistImporter
 import com.tessytv.android.data.StreamClassifier
 import com.tessytv.android.data.StreamItem
@@ -51,6 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val db = DatabaseHelper(applicationContext)
+        EpgService.start(applicationContext)
         setContent {
             TessyTheme {
                 TessyAppRoot(db)
@@ -73,9 +82,19 @@ private fun TessyAppRoot(db: DatabaseHelper) {
     val prefs = remember { context.getSharedPreferences("tessytv_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
 
-    var currentTab by remember {
+    var currentTab by remember { mutableStateOf(AppTab.Home) }
+    // Guida al primo avvio: fumetto con freccia verso la scheda Settings (solo se non c'è ancora una lista)
+    var showFirstRunGuide by remember {
         val hasUrl = !prefs.getString("m3u_url", "").isNullOrBlank()
-        mutableStateOf(if (hasUrl) AppTab.Home else AppTab.Settings)
+        if (hasUrl) prefs.edit().putBoolean("first_run_done", true).apply()
+        mutableStateOf(!hasUrl && !prefs.getBoolean("first_run_done", false))
+    }
+    fun dismissFirstRunGuide() {
+        prefs.edit().putBoolean("first_run_done", true).apply()
+        showFirstRunGuide = false
+    }
+    LaunchedEffect(currentTab) {
+        if (currentTab == AppTab.Settings && showFirstRunGuide) dismissFirstRunGuide()
     }
     var favUrls by remember { mutableStateOf(emptySet<String>()) }
     var refreshSignal by remember { mutableIntStateOf(0) }
@@ -193,6 +212,7 @@ private fun TessyAppRoot(db: DatabaseHelper) {
                         db = db,
                         prefs = prefs,
                         onImportComplete = {
+                            EpgService.refresh(context)
                             refreshSignal++
                             currentTab = AppTab.Channels
                         }
@@ -242,6 +262,83 @@ private fun TessyAppRoot(db: DatabaseHelper) {
                         maxLines = 1
                     )
                 }
+            }
+        }
+
+        if (showFirstRunGuide && currentTab != AppTab.Settings) {
+            FirstRunGuide(tabCount = AppTab.values().size, onDismiss = ::dismissFirstRunGuide)
+        }
+
+        // Controllo aggiornamenti all'avvio (finestra solo se c'è una versione nuova)
+        StartupUpdateCheck()
+    }
+}
+
+/**
+ * Fumetto mostrato solo al primo avvio sopra il dock, con la freccia
+ * che punta alla scheda Settings (l'ultima del dock).
+ */
+@Composable
+private fun BoxScope.FirstRunGuide(tabCount: Int, onDismiss: () -> Unit) {
+    val guideBlue = Color(0xFF3DAEE9)
+    BoxWithConstraints(modifier = Modifier.align(Alignment.BottomEnd).fillMaxWidth()) {
+        // Stessa geometria del dock: margini 14dp + padding interno 6dp, schede di uguale larghezza
+        val itemWidth = (maxWidth - 28.dp - 12.dp) / tabCount
+        val arrowEnd = 14.dp + 6.dp + itemWidth / 2 - 9.dp
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp + 68.dp + 2.dp)
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .padding(end = 14.dp)
+                    .widthIn(max = 300.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF161D28))
+                    .border(1.5.dp, guideBlue, RoundedCornerShape(16.dp))
+                    .padding(14.dp)
+            ) {
+                Text(
+                    "👇 Per cominciare, inserisci la tua lista nelle Settings",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Incolla il link M3U o le credenziali Xtream del tuo provider e tocca \"Salva e Carica\".",
+                    color = Color(0xFF93C5FD),
+                    fontSize = 12.sp
+                )
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    Text(
+                        "Ho capito",
+                        color = Color(0xFF0A1220),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(guideBlue)
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            // Freccia verso la scheda Settings
+            Canvas(
+                modifier = Modifier
+                    .padding(end = arrowEnd)
+                    .size(width = 18.dp, height = 10.dp)
+            ) {
+                val p = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width / 2f, size.height)
+                    close()
+                }
+                drawPath(p, guideBlue)
             }
         }
     }
@@ -536,6 +633,47 @@ private fun CatalogScreen(
     }
 }
 
+private fun epgTime(ms: Long): String =
+    java.text.SimpleDateFormat("HH:mm", java.util.Locale.ITALY).format(java.util.Date(ms))
+
+/** Logo del canale a dimensione fissa, con le iniziali come segnaposto. */
+@Composable
+private fun ChannelLogo(url: String, title: String) {
+    val initials = remember(title) {
+        title.replace("-", " ").split(" ")
+            .filter { it.isNotEmpty() && it[0].isLetterOrDigit() }
+            .take(2).joinToString("") { it[0].uppercase() }
+            .ifEmpty { "TV" }
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(width = 56.dp, height = 34.dp)
+    ) {
+        var loaded by remember(url) { mutableStateOf(false) }
+        if (!loaded) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color(0x14FFFFFF))
+            ) {
+                Text(initials, color = Color(0x8CFFFFFF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (url.isNotBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                onSuccess = { loaded = true },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun StreamRowCard(
     item: StreamItem,
@@ -546,6 +684,7 @@ private fun StreamRowCard(
     onToggleFav: () -> Unit,
     onDownload: () -> Unit
 ) {
+    val context = LocalContext.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -553,10 +692,31 @@ private fun StreamRowCard(
             .clip(RoundedCornerShape(14.dp))
             .background(LiquidCardFill)
             .border(1.dp, LiquidBorder, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    // Tenendo premuto su un canale Live: in onda e a seguire
+                    if (item.kind == "Channels") {
+                        val (now, next) = EpgService.nowNext(item.title)
+                        val msg = buildString {
+                            if (now != null) append("In onda: ${now.title} (${epgTime(now.start)} - ${epgTime(now.stop)})")
+                            if (next != null) {
+                                if (isNotEmpty()) append("\n")
+                                append("A seguire: ${next.title} (${epgTime(next.start)})")
+                            }
+                        }.ifEmpty { "Guida TV non disponibile per questo canale" }
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                }
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        if (showPoster && item.logo.isNotBlank()) {
+        val isLive = item.kind == "Channels"
+        if (isLive) {
+            // Logo del canale (o riquadro con le iniziali se manca)
+            ChannelLogo(item.logo, item.title)
+            Spacer(Modifier.width(10.dp))
+        } else if (showPoster && item.logo.isNotBlank()) {
             AsyncImage(
                 model = item.logo,
                 contentDescription = null,
@@ -568,14 +728,30 @@ private fun StreamRowCard(
             )
             Spacer(Modifier.width(10.dp))
         }
-        Text(
-            text = item.title,
-            color = Color.White,
-            fontSize = 14.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                color = Color.White,
+                fontSize = 14.sp,
+                maxLines = if (isLive) 1 else 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            // EPG: programma in onda sui canali Live
+            if (isLive) {
+                val tick by EpgService.tick.collectAsState()
+                val onAir = remember(tick, item.title) { EpgService.nowPlaying(item.title) }
+                if (onAir != null) {
+                    Text(
+                        text = "▶ ${onAir.title}",
+                        color = TextSecondary,
+                        fontSize = 12.sp,
+                        fontStyle = FontStyle.Italic,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
         if (showDownload) {
             IconButton(onClick = onDownload, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Scarica", tint = TextSecondary, modifier = Modifier.size(20.dp))
@@ -614,6 +790,7 @@ private fun SettingsScreen(
             .clip(RoundedCornerShape(22.dp))
             .background(LiquidCardFill)
             .border(1.dp, LiquidBorder, RoundedCornerShape(22.dp))
+            .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -696,6 +873,9 @@ private fun SettingsScreen(
             LinearProgressIndicator(color = AccentCyan, modifier = Modifier.fillMaxWidth())
         }
         Text(statusMsg, color = AccentIce, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+        HorizontalDivider(color = LiquidBorder, modifier = Modifier.padding(vertical = 6.dp))
+        UpdatesSection()
     }
 }
 

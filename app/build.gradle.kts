@@ -11,14 +11,37 @@ android {
         applicationId = "com.tessytv.android"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // Su GitHub Actions ogni build ha un numero nuovo (1.1.<n>): serve all'aggiornamento automatico
+        val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
+        versionCode = 100 + runNumber
+        versionName = "1.1.$runNumber"
+    }
+
+    // Firma fissa per gli APK pubblicati: gli aggiornamenti si installano solo se la firma
+    // è sempre la stessa. Il keystore arriva dai segreti della repo (mai nel codice).
+    val keystorePath = System.getenv("ANDROID_KEYSTORE_FILE")
+    val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    signingConfigs {
+        if (!keystorePath.isNullOrBlank() && !keystorePassword.isNullOrBlank()) {
+            create("tessy") {
+                storeFile = file(keystorePath)
+                storeType = "pkcs12"
+                storePassword = keystorePassword
+                keyAlias = "tessytv"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("tessy") ?: signingConfigs.getByName("debug")
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

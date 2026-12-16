@@ -1,0 +1,10 @@
+.gradle/
+build/
+/app/build/
+local.properties
+.idea/
+*.iml
+# Chiavi di firma: mai nella repo
+*.p12
+*.jks
+*.keystore

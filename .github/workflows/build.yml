@@ -1,9 +1,20 @@
 ﻿name: Build TessyTV Android APK
 
+# Ogni push su main: compila l'APK firmato con la chiave fissa di TessyTV
+# (versione 1.1.<numero build>) e lo pubblica come Release.
+# L'app controlla l'ultima Release e propone l'aggiornamento.
+
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -23,12 +34,41 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Chiave di firma
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Manca il segreto ANDROID_KEYSTORE_B64: senza la chiave fissa gli aggiornamenti non si installerebbero."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tessytv-release.p12"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/tessytv-release.p12" >> "$GITHUB_ENV"
+
+      - name: Build Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Prepara APK
+        id: apk
+        run: |
+          VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          cp app/build/outputs/apk/release/app-release.apk "TessyTV-${VERSION}.apk"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "file=TessyTV-${VERSION}.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TessyTV-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.apk.outputs.file }}
 
+      - name: Pubblica Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --pretty=%B > notes.txt
+          gh release create "v${{ steps.apk.outputs.version }}" "${{ steps.apk.outputs.file }}" \
+            --title "TessyTV Android ${{ steps.apk.outputs.version }}" \
+            --notes-file notes.txt
