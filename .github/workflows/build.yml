@@ -7,6 +7,10 @@
 on:
   push:
     branches: [ main, master ]
+    # README e immagini non cambiano l'app: niente nuova versione
+    paths-ignore:
+      - 'README.md'
+      - 'assets/**'
   workflow_dispatch:
 
 permissions:
