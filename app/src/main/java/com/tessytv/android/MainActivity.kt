@@ -148,7 +148,7 @@ private fun TessyAppRoot(db: DatabaseHelper) {
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(Color(0xFF0A1224), LiquidBgDark, LiquidBgDeep))
+                Brush.verticalGradient(listOf(Color(0xFF0A1C14), LiquidBgDark, LiquidBgDeep))
             )
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -163,7 +163,12 @@ private fun TessyAppRoot(db: DatabaseHelper) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("TessyTV", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        "TessyTV",
+                        style = androidx.compose.ui.text.TextStyle(brush = TessyGreenGradient),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = currentTab.label,
@@ -172,8 +177,8 @@ private fun TessyAppRoot(db: DatabaseHelper) {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0x2E38BDF8))
-                            .border(1.dp, Color(0x7338BDF8), RoundedCornerShape(14.dp))
+                            .background(Color(0x2E3DDC84))
+                            .border(1.dp, Color(0x733DDC84), RoundedCornerShape(14.dp))
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
@@ -230,7 +235,7 @@ private fun TessyAppRoot(db: DatabaseHelper) {
                 .height(68.dp)
                 .clip(RoundedCornerShape(34.dp))
                 .background(LiquidDockFill)
-                .border(1.2.dp, LiquidBorder, RoundedCornerShape(34.dp))
+                .border(1.2.dp, TessyGreenGradient, RoundedCornerShape(34.dp))
                 .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
@@ -280,7 +285,7 @@ private fun TessyAppRoot(db: DatabaseHelper) {
  */
 @Composable
 private fun BoxScope.FirstRunGuide(tabCount: Int, onDismiss: () -> Unit) {
-    val guideBlue = Color(0xFF3DAEE9)
+    val guideBlue = Color(0xFF3DDC84)
     BoxWithConstraints(modifier = Modifier.align(Alignment.BottomEnd).fillMaxWidth()) {
         // Stessa geometria del dock: margini 14dp + padding interno 6dp, schede di uguale larghezza
         val itemWidth = (maxWidth - 28.dp - 12.dp) / tabCount
@@ -297,7 +302,7 @@ private fun BoxScope.FirstRunGuide(tabCount: Int, onDismiss: () -> Unit) {
                     .padding(end = 14.dp)
                     .widthIn(max = 300.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF161D28))
+                    .background(Color(0xFF13221B))
                     .border(1.5.dp, guideBlue, RoundedCornerShape(16.dp))
                     .padding(14.dp)
             ) {
@@ -309,13 +314,13 @@ private fun BoxScope.FirstRunGuide(tabCount: Int, onDismiss: () -> Unit) {
                 )
                 Text(
                     "Incolla il link M3U o le credenziali Xtream del tuo provider e tocca \"Salva e Carica\".",
-                    color = Color(0xFF93C5FD),
+                    color = Color(0xFFA7F3D0),
                     fontSize = 12.sp
                 )
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     Text(
                         "Ho capito",
-                        color = Color(0xFF0A1220),
+                        color = Color(0xFF06140D),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -379,7 +384,7 @@ private fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(if (active) Color(0x3838BDF8) else LiquidCardFill)
+                        .background(if (active) Color(0x383DDC84) else LiquidCardFill)
                         .border(1.dp, if (active) AccentCyan else LiquidBorder, RoundedCornerShape(18.dp))
                         .clickable { selectedSection = idx }
                         .padding(vertical = 10.dp)
@@ -503,7 +508,7 @@ private fun CatalogScreen(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x2838BDF8))
+                    .background(Color(0x283DDC84))
                     .clickable {
                         selectedGroup = null
                         expandedSeries = null
@@ -561,7 +566,7 @@ private fun CatalogScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSeriesOpen) Color(0x3D2563EB) else LiquidCardFill)
+                                .background(if (isSeriesOpen) Color(0x3D059669) else LiquidCardFill)
                                 .border(1.dp, if (isSeriesOpen) AccentCyan else LiquidBorder, RoundedCornerShape(14.dp))
                                 .clickable {
                                     expandedSeries = if (isSeriesOpen) null else seriesName
@@ -594,7 +599,7 @@ private fun CatalogScreen(
                                             .fillMaxWidth()
                                             .padding(start = 14.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSeasonOpen) Color(0x3338BDF8) else Color(0x2238BDF8))
+                                            .background(if (isSeasonOpen) Color(0x333DDC84) else Color(0x223DDC84))
                                             .clickable { expandedSeason = if (isSeasonOpen) null else sKey }
                                             .padding(horizontal = 14.dp, vertical = 11.dp)
                                     ) {
@@ -852,7 +857,7 @@ private fun SettingsScreen(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF06101C)),
+                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF04130B)),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (isImporting) "Caricamento..." else "Salva e Carica", fontWeight = FontWeight.Bold)

@@ -321,12 +321,12 @@ private fun VlcPlayerScreen(
                                     .background(AccentCyan)
                             ) {
                                 if (isPlaying) {
-                                    Text("⏸", color = Color(0xFF06101C), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                                    Text("⏸", color = Color(0xFF04130B), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
                                         contentDescription = "Play",
-                                        tint = Color(0xFF06101C),
+                                        tint = Color(0xFF04130B),
                                         modifier = Modifier.size(32.dp)
                                     )
                                 }
@@ -408,7 +408,7 @@ private fun TrackPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF141B2D),
+        containerColor = Color(0xFF14261E),
         title = { Text(title, color = AccentCyan, fontWeight = FontWeight.Bold) },
         text = {
             if (tracks.isEmpty()) {
@@ -422,7 +422,7 @@ private fun TrackPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) Color(0x3338BDF8) else Color(0x14FFFFFF))
+                                .background(if (active) Color(0x333DDC84) else Color(0x14FFFFFF))
                                 .clickable { onSelect(id) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {

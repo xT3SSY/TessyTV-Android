@@ -31,6 +31,8 @@
 - ▶️ **Player integrato** basato su VLC
 - 🚀 **Aggiornamenti automatici** direttamente dall'app
 
+<sub>Il robot Android è riprodotto o modificato dal lavoro creato e condiviso da Google e usato secondo i termini della licenza Creative Commons 3.0 Attribution.</sub>
+
 ## Installazione
 
 1. Dal telefono scarica `TessyTV-<versione>.apk` dall'[ultima release](https://github.com/xT3SSY/TessyTV-Android/releases/latest).

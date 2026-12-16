@@ -103,7 +103,7 @@ fun UpdatesSection() {
                 Button(
                     enabled = !flow.downloading,
                     onClick = { scope.launch { downloadAndInstall(context, update) } },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF06101C)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF04130B)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Aggiorna a ${update.version}", fontWeight = FontWeight.Bold)
@@ -140,7 +140,7 @@ fun StartupUpdateCheck() {
     val info = offer ?: return
     AlertDialog(
         onDismissRequest = { if (!flow.downloading) offer = null },
-        containerColor = Color(0xFF161D28),
+        containerColor = Color(0xFF13221B),
         title = { Text("Aggiornamento disponibile", color = Color.White, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +158,7 @@ fun StartupUpdateCheck() {
             Button(
                 enabled = !flow.downloading,
                 onClick = { scope.launch { downloadAndInstall(context, info) } },
-                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF06101C))
+                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan, contentColor = Color(0xFF04130B))
             ) { Text("Aggiorna", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
